@@ -1,0 +1,21 @@
+name: Prototype checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m compileall -q backend/app
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: mobile_app
+        run: |
+          flutter pub get
+          flutter test
+          dart analyze lib/core/config.dart test/widget_test.dart
