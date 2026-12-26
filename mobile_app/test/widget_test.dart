@@ -1,30 +1,25 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:mediqueue_mobile/main.dart';
+import 'package:mediqueue_mobile/core/config.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MediQueueApp());
+  test('Use the emulator gateway only on Android', () {
+    expect(AppConfig.resolveApi('', androidEmulator: true), 'http://10.0.2.2:8000');
+    expect(AppConfig.resolveApi('', androidEmulator: false), 'http://localhost:8000');
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('Normalize a configured server before appending route paths', () {
+    final url = AppConfig.resolveApi('https://api.example.org/', androidEmulator: true);
+    expect('$url/api/v1/appointments', 'https://api.example.org/api/v1/appointments');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('Reject missing settings, embedded credentials and duplicate route prefixes', () {
+    for (final value in ['', 'host', 'ftp://example.org', 'https://user@example.org',
+      'https://example.org/api/v1', 'https://example.org/?query', 'https://example.org/#x']) {
+      expect(() => AppConfig.origin(value), throwsArgumentError);
+    }
+    for (final value in [' ', 'sb_secret_example']) {
+      expect(() => AppConfig.validateClient('https://example.org', value), throwsArgumentError);
+    }
+    AppConfig.validateClient('https://example.org', 'public-example');
   });
 }
